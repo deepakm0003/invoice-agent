@@ -67,6 +67,7 @@ async function route() {
     if (page === "pos") return await viewPOs();
     if (page === "rules") return await viewRules();
     if (page === "redteam") return await viewRedTeam();
+    if (page === "review") return await viewReview();
     return await viewProcess();
   } catch (e) { app.innerHTML = `<div class="card card-b">Something went wrong: ${esc(e.message)}</div>`; }
 }
@@ -85,7 +86,7 @@ async function loadHealth() {
 }
 $("#resetBtn").onclick = async () => {
   if (!confirm("Reset the demo? This clears all runs and restores the AP ledger to its starting state.")) return;
-  await api("/api/reset", { method: "POST" }); toast("Demo reset - ledger restored"); route();
+  await api("/api/reset", { method: "POST" }); toast("Demo reset - ledger restored"); queueSeen = null; await checkQueue(); route();
 };
 
 /* ---------------------------------------------------------------- process */
@@ -422,6 +423,71 @@ function renderDecision(run, animate = false) {
   $("#revReject")?.addEventListener("click", () => act("reject"));
 }
 
+/* ---------------------------------------------------------------- review queue
+   One inbox for everything a human must look at (Needs review + On hold), so a
+   reviewer never has to open runs one by one. The menu badge shows the count and
+   a pop-up announces each new arrival, wherever you are in the app. */
+const NEEDS_HUMAN = ["NEEDS_REVIEW", "ON_HOLD"];
+let queueSeen = null;  // run ids already announced (null = first check, announce nothing)
+
+async function checkQueue() {
+  let runs; try { runs = await api("/api/runs?limit=200"); } catch { return; }
+  const open = runs.filter((r) => r.status === "completed" && NEEDS_HUMAN.includes(r.final_status));
+  const b = $("#qBadge"); b.textContent = open.length; b.hidden = !open.length;
+  b.classList.toggle("hold", open.some((r) => r.final_status === "ON_HOLD"));
+  if (queueSeen) {
+    const fresh = open.filter((r) => !queueSeen.has(r.id));
+    if (fresh.length === 1) toast(`New in Review queue: ${fresh[0].vendor_name || fresh[0].filename} - ${STATUS[fresh[0].final_status].label}`);
+    else if (fresh.length > 1) toast(`${fresh.length} new invoices in the Review queue`);
+    if (fresh.length && location.hash.startsWith("#/review")) viewReview(open);
+  }
+  queueSeen = new Set(open.map((r) => r.id));
+  return open;
+}
+setInterval(() => { if (!document.hidden) checkQueue(); }, 5000);
+
+async function viewReview(open) {
+  open = open || await checkQueue() || [];
+  const held = open.filter((r) => r.final_status === "ON_HOLD"), review = open.filter((r) => r.final_status === "NEEDS_REVIEW");
+  const value = open.reduce((s, r) => s + (+r.total || 0), 0);
+  const card = (r) => `
+    <div class="q-item ${r.final_status}" data-id="${r.id}">
+      <div class="q-main">
+        <div class="q-top">${pill(r.final_status)}<b>${esc(r.vendor_name || "Unknown vendor")}</b>
+          <span class="mono muted small">${esc(r.invoice_number || r.filename)}</span><span class="q-amt num">${usd(r.total)}</span></div>
+        <div class="q-why">${esc(r.summary || "")}</div>
+        <div class="muted small">${r.assignee ? `Assigned to <b>${esc(r.assignee)}</b> · ` : ""}${r.po_number ? `${esc(r.po_number)} · ` : ""}arrived ${esc(ago(r.created_at))}</div>
+      </div>
+      <div class="q-act">
+        <a class="btn sm" href="#/run/${r.id}">Open details</a>
+        <input class="q-note" placeholder="Note for the audit trail (required)">
+        <div class="row"><button class="btn good sm" data-act="approve">Approve</button><button class="btn bad sm" data-act="reject">Reject</button></div>
+      </div>
+    </div>`;
+  app.innerHTML = `
+    <div class="page-head"><div><h1>Review queue</h1><p>Every invoice that needs a person lands here automatically, with the reason it stopped. Decide here, or open the full details.</p></div></div>
+    <div class="q-stats">
+      <div class="card q-stat"><div class="k">Waiting</div><div class="v num">${open.length}</div></div>
+      <div class="card q-stat hold"><div class="k">On hold (fraud / risk)</div><div class="v num">${held.length}</div></div>
+      <div class="card q-stat review"><div class="k">Needs review</div><div class="v num">${review.length}</div></div>
+      <div class="card q-stat"><div class="k">Value waiting</div><div class="v num">${usdShort(value)}</div></div>
+    </div>
+    ${open.length ? `
+      ${held.length ? `<h2 class="q-h">On hold <span class="muted small">payment stopped until checked</span></h2><div class="q-list">${held.map(card).join("")}</div>` : ""}
+      ${review.length ? `<h2 class="q-h">Needs review</h2><div class="q-list">${review.map(card).join("")}</div>` : ""}`
+    : `<div class="card q-empty"><div class="q-empty-ic">✓</div><b>All clear</b><p class="muted">Nothing is waiting for a person. New exceptions appear here automatically.</p></div>`}`;
+  app.querySelectorAll(".q-item [data-act]").forEach((btn) => btn.onclick = async () => {
+    const item = btn.closest(".q-item"), note = $(".q-note", item).value.trim();
+    if (!note) { $(".q-note", item).focus(); toast("Add a note for the audit trail"); return; }
+    try {
+      await api(`/api/runs/${item.dataset.id}/review`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: btn.dataset.act, note, reviewer: "AP reviewer" }) });
+      toast(btn.dataset.act === "approve" ? "Approved - posted to ledger" : "Rejected");
+      viewReview();
+    } catch (e) { toast(e.message); }
+  });
+}
+
 /* ---------------------------------------------------------------- dashboard */
 let dashFilter = "ALL", dashSearch = "";
 async function viewDashboard() {
@@ -659,4 +725,4 @@ document.addEventListener("mouseover", (e) => {
   document.querySelectorAll(".ev.hl").forEach((b) => b.classList.remove("hl"));
   if (f) document.querySelectorAll(`.ev[data-field="${CSS.escape(f.dataset.field)}"]`).forEach((b) => b.classList.add("hl"));
 });
-loadHealth().catch(() => {}).finally(route);
+loadHealth().catch(() => {}).finally(() => { route(); checkQueue(); });

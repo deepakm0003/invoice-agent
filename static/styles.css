@@ -434,3 +434,31 @@ body.modal-open::after { content: ""; position: fixed; inset: 0; background: rgb
 .stage.flash { animation: stageflash 1.4s ease-out; border-radius: 10px; }
 @keyframes stageflash { 0%, 30% { background: var(--accent-wash); } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .fedge.hot, .fnode.running .fn-ic { animation: none; } }
+
+/* ---------------------------------------------------------------- review queue */
+.qbadge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px;
+  background: var(--warn); color: #3b2800; font-size: 11px; font-weight: 700; line-height: 1; vertical-align: 1px; }
+.qbadge.hold { background: var(--serious); color: #fff; }
+.qbadge[hidden] { display: none; }
+.q-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.q-stat { padding: 14px 16px; }
+.q-stat .k { font-size: 12px; color: var(--muted); }
+.q-stat .v { font-size: 24px; font-weight: 650; margin-top: 2px; }
+.q-stat.hold .v { color: var(--serious-ink); }
+.q-stat.review .v { color: var(--warn-ink); }
+.q-h { margin: 6px 0 10px; display: flex; align-items: baseline; gap: 8px; }
+.q-list { display: grid; gap: 10px; margin-bottom: 22px; }
+.q-item { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; padding: 14px 16px; background: var(--surface);
+  border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: var(--radius); box-shadow: var(--shadow); }
+.q-item.ON_HOLD { border-left-color: var(--serious); }
+.q-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.q-amt { margin-left: auto; font-weight: 650; }
+.q-why { margin: 6px 0 4px; color: var(--ink-2); }
+.q-act { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.q-act .btn { text-align: center; }
+.q-act .row { display: flex; gap: 8px; } .q-act .row .btn { flex: 1; }
+.q-note { font: inherit; font-size: 12.5px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; }
+.q-note:focus { outline: 2px solid var(--accent-wash); border-color: var(--accent); }
+.q-empty { padding: 36px; text-align: center; }
+.q-empty-ic { width: 40px; height: 40px; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; background: var(--good-wash); color: var(--good-ink); font-weight: 700; }
+@media (max-width: 900px) { .q-item { grid-template-columns: 1fr; } .q-stats { grid-template-columns: repeat(2, 1fr); } }
