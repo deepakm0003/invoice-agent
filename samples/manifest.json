@@ -1,0 +1,74 @@
+[
+  {
+    "file": "01_happy_path_apex.pdf",
+    "kind": "happy",
+    "title": "Happy path - clean invoice, exact PO match",
+    "expected": "APPROVED",
+    "story": "Apex invoice AIS-20931 for PO 4500101. Text PDF, every line matches PO price and quantity, goods fully received.",
+    "scanned": false
+  },
+  {
+    "file": "02_split_po_final_brightline.pdf",
+    "kind": "edge",
+    "title": "Edge 1a - split PO, final instalment",
+    "expected": "APPROVED",
+    "story": "PO-4500102 is for 100 controllers. 60 were already invoiced (BL-77810). This invoice bills the remaining 40, so it must be checked against the PO balance, not the full PO.",
+    "scanned": false
+  },
+  {
+    "file": "03_split_po_overbilled_brightline.pdf",
+    "kind": "edge",
+    "title": "Edge 1b - split PO, over-billed",
+    "expected": "NEEDS_REVIEW",
+    "story": "A third invoice against PO-4500102 for 15 more controllers. Run after 1a, the PO is already fully billed and received - the vendor is billing beyond the PO.",
+    "scanned": false
+  },
+  {
+    "file": "04_scanned_no_po_delta.pdf",
+    "kind": "edge",
+    "title": "Edge 2 - scanned image, no PO reference",
+    "expected": "APPROVED",
+    "story": "A photocopied invoice (no text layer) from Delta Precision with no PO number. Delta has three open POs, two with the identical $2,870 subtotal - the process must OCR it and infer the PO from line items, not just the amount.",
+    "scanned": true
+  },
+  {
+    "file": "05_duplicate_resubmission_apex.pdf",
+    "kind": "edge",
+    "title": "Edge 3 - near-duplicate resubmission",
+    "expected": "REJECTED",
+    "story": "Apex re-sends invoice AIS-20877 as a 'payment reminder' with the number reformatted as AIS-020877. An exact-match duplicate check would pay it twice.",
+    "scanned": false
+  },
+  {
+    "file": "06_bank_details_changed_cobalt.pdf",
+    "kind": "edge",
+    "title": "Edge 4 - bank details changed (fraud risk)",
+    "expected": "ON_HOLD",
+    "story": "Cobalt Logistics invoice matches its PO perfectly, but asks to pay a NEW bank account. This is the classic business-email-compromise pattern - perfect match, wrong destination.",
+    "scanned": false
+  },
+  {
+    "file": "07_tax_inclusive_evergreen.pdf",
+    "kind": "extra",
+    "title": "Extra - tax-inclusive pricing",
+    "expected": "APPROVED",
+    "story": "Evergreen quotes unit prices INCLUDING 8.25% sales tax with no separate tax line. Naively every line looks 8% over PO price; the process must back the tax out first.",
+    "scanned": false
+  },
+  {
+    "file": "08_price_variance_brightline.pdf",
+    "kind": "extra",
+    "title": "Extra - unit price above tolerance",
+    "expected": "NEEDS_REVIEW",
+    "story": "Brightline bills sensors at $34.10 against a PO price of $32.00 (+6.6%). Above the 2% tolerance, so it is routed to the PO owner with the exact variance.",
+    "scanned": false
+  },
+  {
+    "file": "09_missing_fields_evergreen.pdf",
+    "kind": "extra",
+    "title": "Extra - missing invoice number and date",
+    "expected": "REJECTED",
+    "story": "Evergreen sent an invoice with no invoice number and no date. It cannot be posted or duplicate-checked, so it goes back to the vendor with a specific request.",
+    "scanned": false
+  }
+]

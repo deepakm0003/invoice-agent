@@ -1,0 +1,7 @@
+vendor_id,name,aliases,tax_id,status,payment_terms,currency,bank_name,bank_account_last4,contact_email,address,phone
+V001,Apex Industrial Supply Co.,Apex Industrial|Apex Industrial Supply,74-2318840,active,Net 30,USD,First Lone Star Bank,4821,billing@apexindustrial.example,"880 Commerce Pkwy, Round Rock, TX 78664",(512) 555-0142
+V002,Brightline Electronics LLC,Brightline Electronics|Brightline,47-1099254,active,Net 45,USD,Pacific Western Bank,1190,ar@brightline.example,"4410 Innovation Way, San Jose, CA 95134",(408) 555-0199
+V003,Cobalt Logistics Partners,Cobalt Logistics|Cobalt Logistics Partners LLC,83-5521907,active,Net 15,USD,Texas Capital Bank,7735,invoices@cobaltlogistics.example,"1200 Freight Ln, Dallas, TX 75212",(214) 555-0167
+V004,Delta Precision Machining Inc.,Delta Precision|Delta Precision Machining,61-7734120,active,Net 30,USD,Frost Bank,3302,accounts@deltaprecision.example,"77 Foundry Rd, San Antonio, TX 78219",(210) 555-0110
+V005,Evergreen Office Solutions,Evergreen Office|Evergreen Office Solutions Inc.,20-4410985,active,Net 30,USD,Chase,5567,billing@evergreenoffice.example,"300 Congress Ave, Austin, TX 78701",(512) 555-0188
+V006,Fairview Packaging Corp,Fairview Packaging,38-9920114,blocked,Net 30,USD,Wells Fargo,6604,ar@fairviewpack.example,"19 Mill St, Houston, TX 77002",(713) 555-0135

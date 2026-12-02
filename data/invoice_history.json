@@ -1,0 +1,41 @@
+[
+  {
+    "vendor_id": "V002",
+    "invoice_number": "BL-77810",
+    "invoice_date": "2026-10-20",
+    "po_number": "PO-4500102",
+    "subtotal": "28800.00",
+    "tax": "2376.00",
+    "total": "31176.00",
+    "status": "PAID",
+    "lines": [
+      {
+        "po_line": 1,
+        "qty": 60,
+        "amount": "28800.00"
+      }
+    ]
+  },
+  {
+    "vendor_id": "V001",
+    "invoice_number": "AIS-20877",
+    "invoice_date": "2026-11-02",
+    "po_number": "PO-4500105",
+    "subtotal": "1970.00",
+    "tax": "162.53",
+    "total": "2132.53",
+    "status": "APPROVED",
+    "lines": [
+      {
+        "po_line": 1,
+        "qty": 6,
+        "amount": "570.00"
+      },
+      {
+        "po_line": 2,
+        "qty": 4,
+        "amount": "1400.00"
+      }
+    ]
+  }
+]

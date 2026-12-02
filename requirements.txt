@@ -1,0 +1,12 @@
+anthropic>=2.14
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+python-multipart
+pdfplumber
+pymupdf
+reportlab
+pillow
+rapidfuzz
+rapidocr-onnxruntime
+numpy
+pydantic>=2

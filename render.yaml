@@ -1,0 +1,15 @@
+# Backend (FastAPI API) on Render, free tier: New + > Blueprint > point at this repo.
+# The web page is hosted on Vercel (see static/config.js and DEPLOY.md).
+services:
+  - type: web
+    name: ledgerlens
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: ANTHROPIC_API_KEY   # optional - enables Claude extraction
+        sync: false
+      - key: STAGE_DELAY_MS
+        value: "450"
+      - key: ALLOWED_ORIGINS     # your Vercel URL(s), comma-separated; "*" while testing
+        value: "*"

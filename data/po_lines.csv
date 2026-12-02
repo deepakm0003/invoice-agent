@@ -1,0 +1,19 @@
+po_number,line_no,sku,description,qty,unit_price,amount
+PO-4500101,1,HB-M8-50,"Hex bolts M8x50, zinc (box of 100)",40,18.50,740.00
+PO-4500101,2,WSH-M8,Flat washers M8 (box of 200),40,6.25,250.00
+PO-4500101,3,SAFE-GL-L,"Nitrile safety gloves, size L (case)",15,42.00,630.00
+PO-4500102,1,BL-CTRL-200,Servo motor controller BL-200,100,480.00,48000.00
+PO-4500103,1,DP-SHAFT-12,Machined drive shaft 12mm,25,86.00,2150.00
+PO-4500103,2,DP-BRKT-A,Mounting bracket type A,50,14.40,720.00
+PO-4500104,1,FRT-LTL,Inbound LTL freight Dallas to Austin (Oct 2026),1,3200.00,3200.00
+PO-4500104,2,FRT-LIFT,Liftgate and inside delivery,1,450.00,450.00
+PO-4500104,3,FRT-FUEL,Fuel surcharge,1,1200.00,1200.00
+PO-4500105,1,PJW-200,Pallet jack replacement wheels,6,95.00,570.00
+PO-4500105,2,SHV-72,Steel shelving unit 72in,4,350.00,1400.00
+PO-4500106,1,EOS-CHR-ERG,Ergonomic task chair,12,245.00,2940.00
+PO-4500106,2,EOS-DSK-STD,Electric standing desk 60in,6,520.00,3120.00
+PO-4500107,1,DP-HSG-90,Aluminium gearbox housing 90mm,10,287.00,2870.00
+PO-4500108,1,BL-SENS-40,Inductive proximity sensor 40mm,200,32.00,6400.00
+PO-4500109,1,EOS-TNR-26A,Printer toner cartridge 26A,20,89.00,1780.00
+PO-4500109,2,EOS-PPR-CS,"Copy paper, letter (case of 10 reams)",30,42.00,1260.00
+PO-4500110,1,DP-SHAFT-12,Machined drive shaft 12mm,100,86.00,8600.00
