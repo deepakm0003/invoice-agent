@@ -143,8 +143,77 @@ async function viewProcess() {
 }
 
 /* ---------------------------------------------------------------- run view */
+/* ------------------------------------------------- decision path graph
+   A map of the pipeline: which checks feed which, and which ones decided the
+   outcome. "Decisive" = a stage that raised review / hold / fail; its route
+   from intake to the final decision is drawn as an animated dashed line. */
+const FLOW_POS = { intake: [0, 1], read: [1, 1], extract: [2, 1], validate: [3, 0], vendor: [3, 1], duplicates: [3, 2],
+  po_match: [4, 1], reconcile: [5, 1], decision: [6, 1] };
+const FLOW_NEXT = { intake: "read", read: "extract", extract: "vendor", validate: "decision", vendor: "po_match",
+  duplicates: "decision", po_match: "reconcile", reconcile: "decision" };
+const FLOW_EDGES = [["intake", "read"], ["read", "extract"], ["extract", "validate"], ["extract", "vendor"], ["extract", "duplicates"],
+  ["vendor", "po_match"], ["po_match", "reconcile"], ["validate", "decision"], ["duplicates", "decision"], ["reconcile", "decision"]];
+const FLOW_PREV = Object.fromEntries(FLOW_EDGES.filter(([, b]) => b !== "decision").map(([a, b]) => [b, a]));
+const FLOW_TITLE = { intake: "Receive", read: "Read", extract: "Extract", validate: "Validate", vendor: "Vendor",
+  duplicates: "Duplicates", po_match: "PO match", reconcile: "3-way match", decision: "Decision" };
+const SEV_RANK = { review: 1, hold: 2, fail: 3 };
+let flow = {};
+const flowResize = new ResizeObserver(() => drawFlow());
+
+function drawFlow() {
+  const host = $("#flow"); if (!host) return;
+  const pad = 18, gap = 30, rowGap = 20, nodeH = 74, cols = 7;
+  const nodeW = Math.max(132, Math.floor((host.clientWidth - 2 * pad - gap * (cols - 1) - 2) / cols));
+  if (host.dataset.w == nodeW && host.dataset.sig === JSON.stringify(flow)) return;  // nothing changed
+  host.dataset.w = nodeW; host.dataset.sig = JSON.stringify(flow);
+  const W = 2 * pad + cols * nodeW + gap * (cols - 1), H = 2 * pad + 3 * nodeH + 2 * rowGap;
+  const at = (k) => ({ x: pad + FLOW_POS[k][0] * (nodeW + gap), y: pad + FLOW_POS[k][1] * (nodeH + rowGap) });
+  const st = (k) => flow[k]?.status || "pending";
+
+  // decisive stages, and the route each one takes from intake to the decision
+  const decisive = Object.keys(FLOW_POS).filter((k) => k !== "decision" && SEV_RANK[st(k)]);
+  const hot = {};
+  const mark = (a, b, sev) => { const id = a + ">" + b; if (!hot[id] || SEV_RANK[sev] > SEV_RANK[hot[id]]) hot[id] = sev; };
+  for (const d of decisive) {
+    for (let k = d; FLOW_PREV[k]; k = FLOW_PREV[k]) mark(FLOW_PREV[k], k, st(d));
+    for (let k = d; FLOW_NEXT[k]; k = FLOW_NEXT[k]) mark(k, FLOW_NEXT[k], st(d));
+  }
+
+  const edges = FLOW_EDGES.map(([a, b]) => {
+    const p = at(a), q = at(b), x1 = p.x + nodeW, y1 = p.y + nodeH / 2, x2 = q.x - 6, y2 = q.y + nodeH / 2;
+    const mx = b === "decision" ? x2 - gap / 2 + 6 : x1 + gap / 2, r = 6, dy = Math.sign(y2 - y1);
+    const d = y1 === y2 ? `M${x1} ${y1} H${x2}`
+      : `M${x1} ${y1} H${mx - r} Q${mx} ${y1} ${mx} ${y1 + dy * r} V${y2 - dy * r} Q${mx} ${y2} ${mx + r} ${y2} H${x2}`;
+    const sev = hot[a + ">" + b];
+    const cls = sev ? `hot ${sev}` : st(a) === "ok" && st(b) !== "pending" && st(b) !== "running" ? "ok" : st(b) === "skipped" ? "skipped" : "idle";
+    return `<path class="fedge ${cls}" d="${d}" marker-end="url(#arw-${sev || (cls === "ok" ? "ok" : "idle")})"/>`;
+  }).join("");
+  const arrow = (id) => `<marker id="arw-${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="farw ${id}"/></marker>`;
+
+  const nodes = Object.keys(FLOW_POS).map((k, i) => {
+    const s = flow[k] || {}, status = st(k), p = at(k), isDec = decisive.includes(k);
+    const icon = status === "running" ? "●" : status === "pending" ? i + 1 : STAGE_ICON[status] ?? i + 1;
+    const title = FLOW_TITLE[k];
+    const summary = status === "pending" ? "Waiting" : status === "running" ? "Running…" : s.summary || "";
+    return `<button class="fnode ${status}${isDec ? " decisive" : ""}${k === "decision" ? " final" : ""}" data-key="${k}"
+        style="left:${p.x}px;top:${p.y}px;width:${nodeW}px;height:${nodeH}px" title="${esc(title)}: ${esc(summary)}">
+      <span class="fn-h"><span class="fn-ic">${icon}</span><span class="fn-t">${esc(title)}</span>${isDec ? '<span class="fn-badge">Decisive</span>' : ""}</span>
+      <span class="fn-s">${esc(summary)}</span></button>`;
+  }).join("");
+
+  host.innerHTML = `<div class="dflow-inner" style="width:${W}px;height:${H}px">
+    <svg width="${W}" height="${H}" aria-hidden="true"><defs>${["ok", "idle", "review", "hold", "fail"].map(arrow).join("")}</defs>${edges}</svg>${nodes}</div>`;
+}
+
+function focusStage(key) {
+  const el = $(`#st-${key}`); if (!el) return;
+  el.classList.add("open"); el.scrollIntoView({ block: "center", behavior: "smooth" });
+  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+}
+
 async function viewRun(id) {
   const run = await api(`/api/runs/${id}`);
+  flow = {};
   app.innerHTML = `
     <div class="run-head">
       <a class="crumb" href="#/process">← Scenarios</a>
@@ -152,6 +221,12 @@ async function viewRun(id) {
       <span id="runPill">${run.status === "running" ? '<span class="pill running">● Running</span>' : pill(run.final_status)}</span>
       <div class="meta"><span>Run <span class="mono">${esc(run.id)}</span></span><span>${esc(run.source)}</span>
         <span id="elapsed" class="num">${run.duration_ms ? (run.duration_ms / 1000).toFixed(1) + " s" : ""}</span></div>
+    </div>
+    <div class="card flow-card">
+      <div class="card-h"><div class="row"><h2>Decision path</h2><span class="muted small">Click any stage to inspect its checks</span></div>
+        <div class="flow-legend"><span class="lg ok"><i>✓</i>Pass</span><span class="lg review"><i>!</i>Review</span>
+          <span class="lg hold"><i>❚❚</i>Hold</span><span class="lg fail"><i>✕</i>Fail</span><span class="lg dec"><i></i>Decisive</span></div></div>
+      <div class="dflow" id="flow"></div>
     </div>
     <div class="run-grid">
       <div class="card">
@@ -180,6 +255,9 @@ async function viewRun(id) {
   $("#timeline").addEventListener("click", (e) => {
     const sh = e.target.closest(".sh"); if (sh) sh.closest(".stage").classList.toggle("open");
   });
+  $("#flow").addEventListener("click", (e) => { const n = e.target.closest(".fnode"); if (n) focusStage(n.dataset.key); });
+  flowResize.disconnect(); flowResize.observe($("#flow"));
+  drawFlow();
   $("#evToggle").onchange = (e) => $("#docview").classList.toggle("hide-ev", !e.target.checked);
   const zoom = (on) => { $("#docCard").classList.toggle("zoomed", on); document.body.classList.toggle("modal-open", on); $("#zoomBtn").textContent = on ? "✕ Close" : "⤢ Enlarge"; };
   $("#zoomBtn").onclick = () => zoom(!$("#docCard").classList.contains("zoomed"));
@@ -248,6 +326,7 @@ function streamRun(id) {
     if (ev.type === "stage_started") {
       const el = $(`#st-${ev.key}`); if (!el) return;
       el.className = "stage running"; $(".summary", el).textContent = "Running…";
+      flow[ev.key] = { status: "running" }; drawFlow();
       el.scrollIntoView({ block: "nearest", behavior: "smooth" });
     } else if (ev.type === "stage_completed") {
       renderStage(ev.stage, true); setProgress(++done);
@@ -275,6 +354,7 @@ function setProgress(n) {
 }
 
 function renderStage(s, live = false) {
+  flow[s.key] = s; drawFlow();
   const el = $(`#st-${s.key}`); if (!el) return;
   const idx = STAGES.findIndex(([k]) => k === s.key) + 1;
   const autoOpen = ["review", "hold", "fail"].includes(s.status) || ["reconcile", "po_match"].includes(s.key) && s.status !== "skipped";

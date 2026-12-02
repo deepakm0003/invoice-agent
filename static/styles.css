@@ -368,3 +368,69 @@ tr[data-field]:hover td { background: var(--accent-wash) !important; cursor: cro
 .doc-card.zoomed .docview { max-height: none; flex: 1; overflow: auto; }
 body.modal-open::after { content: ""; position: fixed; inset: 0; background: rgba(15, 23, 42, .55); z-index: 55; }
 .doc-card.zoomed .ev .tagl { font-size: 11px; }
+
+/* ---------------------------------------------------------------- decision path graph */
+.flow-card { margin-bottom: 18px; }
+.flow-card .card-h .row { gap: 10px; }
+.flow-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.flow-legend .lg { display: inline-flex; align-items: center; gap: 5px; }
+.flow-legend i { font-style: normal; width: 16px; height: 16px; border-radius: 5px; display: inline-grid; place-items: center; font-size: 9px; font-weight: 700; }
+.lg.ok i { background: var(--good-wash); color: var(--good-ink); }
+.lg.review i { background: var(--warn-wash); color: var(--warn-ink); }
+.lg.hold i { background: var(--serious-wash); color: var(--serious-ink); }
+.lg.fail i { background: var(--crit-wash); color: var(--crit-ink); }
+.lg.dec i { border: 2px dashed var(--crit); }
+.dflow {
+  position: relative; overflow-x: auto; border-radius: 0 0 var(--radius) var(--radius);
+  background-color: var(--surface-2);
+  background-image: radial-gradient(circle, #d9dee6 1px, transparent 1.2px); background-size: 18px 18px;
+}
+.dflow-inner { position: relative; margin: 0 auto; }
+.dflow svg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.fedge { fill: none; stroke: #cbd5e1; stroke-width: 1.5; }
+.fedge.idle { stroke-dasharray: 3 4; }
+.fedge.skipped { stroke-dasharray: 2 5; opacity: .6; }
+.fedge.ok { stroke: #8fd18f; }
+.fedge.hot { stroke-width: 2.2; stroke-dasharray: 7 5; animation: flowdash .9s linear infinite; }
+.fedge.hot.review { stroke: var(--warn); }
+.fedge.hot.hold { stroke: var(--serious); }
+.fedge.hot.fail { stroke: var(--crit); }
+@keyframes flowdash { to { stroke-dashoffset: -24; } }
+.farw { fill: #cbd5e1; } .farw.ok { fill: #8fd18f; } .farw.review { fill: var(--warn); } .farw.hold { fill: var(--serious); } .farw.fail { fill: var(--crit); }
+
+.fnode {
+  position: absolute; display: flex; flex-direction: column; gap: 5px; text-align: left;
+  padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+  color: var(--ink); box-shadow: var(--shadow); transition: box-shadow .15s, transform .15s, border-color .2s, background .2s;
+}
+.fnode:hover { box-shadow: 0 6px 16px rgba(15, 23, 42, .10); transform: translateY(-1px); }
+.fnode:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fn-h { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.fn-ic { flex: none; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; background: var(--line-2); color: var(--muted); }
+.fn-t { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fn-s { font-size: 11.5px; line-height: 1.35; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fn-badge { position: absolute; top: -9px; right: 8px; font-size: 10px; font-weight: 600; line-height: 16px; padding: 0 7px; border-radius: 999px; background: var(--surface); border: 1px solid currentColor; }
+.fnode.pending { opacity: .55; box-shadow: none; }
+.fnode.skipped { opacity: .6; border-style: dashed; box-shadow: none; }
+.fnode.running { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
+.fnode.running .fn-ic { background: var(--accent-wash); color: var(--accent); animation: fpulse 1s ease-in-out infinite; }
+@keyframes fpulse { 50% { opacity: .35; } }
+.fnode.ok .fn-ic { background: var(--good-wash); color: var(--good-ink); }
+.fnode.review .fn-ic { background: var(--warn-wash); color: var(--warn-ink); }
+.fnode.hold .fn-ic { background: var(--serious-wash); color: var(--serious-ink); }
+.fnode.fail .fn-ic { background: var(--crit-wash); color: var(--crit-ink); }
+.fnode.decisive.review { border: 1.5px solid var(--warn); background: var(--warn-wash); box-shadow: 0 0 0 3px rgba(250, 178, 25, .16); }
+.fnode.decisive.hold { border: 1.5px solid var(--serious); background: var(--serious-wash); box-shadow: 0 0 0 3px rgba(236, 131, 90, .16); }
+.fnode.decisive.fail { border: 1.5px solid var(--crit); background: var(--crit-wash); box-shadow: 0 0 0 3px rgba(208, 59, 59, .14); }
+.fnode.decisive .fn-ic { background: var(--surface); }
+.fnode.decisive.review .fn-badge { color: var(--warn-ink); }
+.fnode.decisive.hold .fn-badge { color: var(--serious-ink); }
+.fnode.decisive.fail .fn-badge { color: var(--crit-ink); }
+.fnode.final { border-width: 2px; }
+.fnode.final.ok { border-color: var(--good); }
+.fnode.final.review { border-color: var(--warn); }
+.fnode.final.hold { border-color: var(--serious); }
+.fnode.final.fail { border-color: var(--crit); }
+.stage.flash { animation: stageflash 1.4s ease-out; border-radius: 10px; }
+@keyframes stageflash { 0%, 30% { background: var(--accent-wash); } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .fedge.hot, .fnode.running .fn-ic { animation: none; } }

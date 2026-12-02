@@ -13,3 +13,5 @@ services:
         value: "450"
       - key: ALLOWED_ORIGINS     # your Vercel URL(s), comma-separated; "*" while testing
         value: "*"
+      - key: OCR_MAX_SIDE_PX     # free plan has 512 MB; full-quality OCR peaks ~600 MB. Remove on a 2 GB plan.
+        value: "1400"

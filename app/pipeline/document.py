@@ -3,6 +3,8 @@ falls back to OCR (RapidOCR, runs locally - no external service) for scans."""
 from __future__ import annotations
 
 import hashlib
+import os
+import threading
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -10,6 +12,13 @@ import pdfplumber
 import pymupdf
 
 _ocr_engine = None
+# Memory: one OCR call peaks at ~600 MB on a full-quality page (the text detector runs on
+# the whole page image, so its memory grows with the image's area). On a host with less
+# RAM, set OCR_MAX_SIDE_PX (e.g. 1400 -> ~380 MB peak) at some cost in reading accuracy:
+# 99/100 on the Red Team at 1400 vs 100/100 at full quality. Unset = full quality.
+OCR_MAX_SIDE_PX = int(os.getenv("OCR_MAX_SIDE_PX", "0")) or None
+# One OCR at a time: two in parallel would double the peak.
+_ocr_lock = threading.Lock()
 
 
 def _ocr():
@@ -69,18 +78,29 @@ def read_pdf(data: bytes) -> DocText:
 
 
 def _ocr_pdf(data: bytes, pages: int) -> DocText:
+    with _ocr_lock:
+        return _ocr_pdf_locked(data, pages)
+
+
+def _ocr_pdf_locked(data: bytes, pages: int) -> DocText:
     engine = _ocr()
     all_lines, confs, words = [], [], []
     with pymupdf.open(stream=data, filetype="pdf") as d:
         for page in d:
-            pix = page.get_pixmap(dpi=200)
+            if OCR_MAX_SIDE_PX:
+                zoom = min(200 / 72, OCR_MAX_SIDE_PX / max(page.rect.width, page.rect.height))
+                pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom))
+            else:
+                pix = page.get_pixmap(dpi=200)
             img = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, pix.n)
             result, _ = engine(img)
+            W, H = pix.width, pix.height
+            del img, pix
             for box, txt, conf in result or []:
                 confs.append(float(conf))
                 xs, ys = [q[0] for q in box], [q[1] for q in box]
-                words.append({"t": txt, "p": page.number, "x0": min(xs) / pix.width, "y0": min(ys) / pix.height,
-                              "x1": max(xs) / pix.width, "y1": max(ys) / pix.height})
+                words.append({"t": txt, "p": page.number, "x0": min(xs) / W, "y0": min(ys) / H,
+                              "x1": max(xs) / W, "y1": max(ys) / H})
             all_lines.extend(_group_lines(result or []))
     text = "\n".join(all_lines)
     return DocText(text=text, method="ocr", pages=pages, chars=len(text),
