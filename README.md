@@ -1,5 +1,9 @@
 # LedgerLens: AP invoice agent (Zamp ASA case study, PS-1)
 
+**🔗 Live app: https://ledgerlens-0r3p.onrender.com**
+
+> Hosted on Render's free plan: if nobody has used it for 15 minutes, the first visit takes about a minute to wake up. Click **Reset demo** (top right) before trying the scenarios.
+
 Takes a vendor invoice PDF and turns it into a **reasoned decision**: *Approved*, *Needs review*, *On hold* or *Rejected*. Every step in between shows up live in the UI.
 
 ```
@@ -10,6 +14,8 @@ PDF ─► Receive ─► Read (text layer / OCR) ─► Extract fields ─► V
 * **Red Team mode**: creates *brand-new* invoices that nobody has seen, with a random vendor, PO, layout and quantities. It plants fraud, errors or awkward-but-legitimate traps in them (price creep, over-billing, swapped bank account, re-sent old invoice, look-alike vendor, wrong totals, missing number, scanned copy, missing PO, tax-inclusive prices). The process only sees the PDF, while the generator knows what it planted, so every run is **graded automatically**. Use "Surprise me" for one invoice, or "Stress test" for 10 in a row. Current record: **100/100 unseen invoices passed: 98/98 planted problems caught, 41/41 traps handled, 0 false alarms**.
 * **Evidence boxes**: every value the process acts on is boxed on the invoice image where it was printed. This works on scanned images too. Boxes turn amber or red on the exact value that failed a check, such as the swapped bank account or the overpriced line. Hover any field in the pipeline to spotlight it on the page, or use "Enlarge" for a full-size view.
 * **Live run view**: each of the 9 stages streams in as it runs (Server-Sent Events). You can expand any stage to see what it read, what it compared, and why.
+* **Decision path**: a map of the 9 stages on every run, coloured pass / review / hold / fail. The stages that decided the outcome are marked **Decisive**, with their path to the decision highlighted. Click a stage to open its checks.
+* **Review queue**: one page for every invoice that needs a person (on hold first, then needs review), with the reason, owner and amount. Approve or reject inline with a required audit note. A menu badge and a pop-up announce each new arrival.
 * **Dashboard**: outcomes, touchless rate, value approved or stopped, exception reasons, the review queue by owner, and the full run history.
 * **Purchase orders**: the procurement data the process matches against, with billing progress. This is where split invoices become visible.
 * **How it decides**: the process map, every threshold, and the vendor master, written in plain English for a non-technical buyer.
